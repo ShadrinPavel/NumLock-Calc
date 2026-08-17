@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.0.0
+ * Версия программы: 1.1.0
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -29,7 +29,7 @@
 
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.0.0"
+#define APP_VERSION "1.1.0"
 
 HWND g_hwnd = NULL;
 bool g_isVisible = true;
@@ -1052,6 +1052,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
     UNREFERENCED_PARAMETER(hPrevInstance);
+    UNREFERENCED_PARAMETER(lpCmdLine);
     UNREFERENCED_PARAMETER(nCmdShow);
 
     setlocale(LC_NUMERIC, "C");
