@@ -9,6 +9,7 @@ bin/
 state/
 backup/
 *.log
+crash_diag.log
 
 # App user data
 config.txt
