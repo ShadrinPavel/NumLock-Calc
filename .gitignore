@@ -1,0 +1,18 @@
+﻿# Compiled binaries
+bin/
+*.exe
+*.dll
+*.obj
+*.res
+
+# Logs and State
+state/
+backup/
+*.log
+
+# App user data
+config.txt
+
+# Visual Studio files
+.vs/
+*.user
