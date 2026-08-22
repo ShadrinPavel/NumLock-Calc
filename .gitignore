@@ -17,3 +17,5 @@ config.txt
 # Visual Studio files
 .vs/
 *.user
+*.zip
+stage_zip/

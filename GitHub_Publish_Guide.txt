@@ -1,0 +1,37 @@
+﻿ИНСТРУКЦИЯ ПО ПУБЛИКАЦИИ NUMLOCK CALCULATOR НА GITHUB
+
+Так как GitHub отключил базовую аутентификацию по паролю для сторонних приложений и консоли, публикацию необходимо выполнить через веб-интерфейс и официальный Git Credential Manager.
+
+==================================================
+ЭТАП 1: СОЗДАНИЕ РЕПОЗИТОРИЯ
+==================================================
+1. Откройте в браузере ссылку: https://github.com/new
+2. Авторизуйтесь с вашим логином (shadrinpavel) и паролем.
+3. В поле "Repository name" введите: NumLock-Calc
+4. Убедитесь, что выбран параметр "Public" (публичный).
+5. ВНИМАНИЕ: Не ставьте галочки "Add a README" и "Add .gitignore" (эти файлы уже созданы локально).
+6. Нажмите зеленую кнопку "Create repository".
+
+==================================================
+ЭТАП 2: ВЫГРУЗКА ИСХОДНОГО КОДА (PUSH)
+==================================================
+1. Откройте PowerShell.
+2. Скопируйте и выполните следующие команды по очереди:
+
+cd d:\Yandex.Disk\NumLock-Calc_Azbuka
+git remote add origin https://github.com/shadrinpavel/NumLock-Calc.git
+git branch -M main
+git push -u origin main
+
+3. При выполнении последней команды появится всплывающее окно Git Credential Manager. Выберите "Sign in with your browser" и подтвердите доступ. Исходный код будет загружен на сервер.
+
+==================================================
+ЭТАП 3: СОЗДАНИЕ РЕЛИЗА ПО ПРАВИЛАМ GITHUB
+==================================================
+1. Перейдите на главную страницу вашего нового репозитория: https://github.com/shadrinpavel/NumLock-Calc
+2. Справа в меню найдите блок "Releases" и нажмите "Create a new release".
+3. Нажмите на кнопку "Choose a tag", введите "v1.1" и выберите появившийся пункт "Create new tag: v1.1 on publish".
+4. В поле "Release title" (Название) введите: NumLock Calculator v1.1
+5. В большое текстовое поле "Describe this release" (Описание) скопируйте весь текст из файла d:\Yandex.Disk\NumLock-Calc_Azbuka\README.md.
+6. В самом низу в область "Attach binaries by dropping them here" перетащите готовый ZIP-архив программы: d:\Yandex.Disk\NumLock-Calc_Azbuka\NumLock-Calc_v1.1.zip
+7. Дождитесь окончания загрузки файла и нажмите зеленую кнопку "Publish release".
