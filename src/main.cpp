@@ -604,15 +604,32 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             return 0;
         }
 
-        case WM_APP_TOGGLE_VISIBILITY: {
+                case WM_APP_TOGGLE_VISIBILITY: {
             if (g_isVisible) {
                 ShowWindow(hwnd, SW_HIDE);
                 g_isVisible = false;
             } else {
                 ShowWindow(hwnd, SW_SHOW);
                 SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
-                SetForegroundWindow(hwnd);
-                SetFocus(hDisplay);
+                
+                HWND hForeground = GetForegroundWindow();
+                DWORD dwForegroundThread = GetWindowThreadProcessId(hForeground, NULL);
+                DWORD dwMyThread = GetCurrentThreadId();
+                
+                if (hForeground != NULL && dwForegroundThread != dwMyThread) {
+                    AttachThreadInput(dwForegroundThread, dwMyThread, TRUE);
+                    BringWindowToTop(hwnd);
+                    SetForegroundWindow(hwnd);
+                    SetActiveWindow(hwnd);
+                    SetFocus(hDisplay);
+                    AttachThreadInput(dwForegroundThread, dwMyThread, FALSE);
+                } else {
+                    BringWindowToTop(hwnd);
+                    SetForegroundWindow(hwnd);
+                    SetActiveWindow(hwnd);
+                    SetFocus(hDisplay);
+                }
+                
                 g_isVisible = true;
             }
             return 0;
