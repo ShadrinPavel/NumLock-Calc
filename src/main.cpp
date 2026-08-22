@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.1.0
+ * Версия программы: 1.2.0
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -26,13 +26,12 @@
 
 #pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "comctl32.lib")
-
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.1.0"
+#define APP_VERSION "1.2.0"
 
 HWND g_hwnd = NULL;
-bool g_isVisible = true;
+bool g_isVisible = false;
 HHOOK g_hHook = NULL;
 HWND hToolTip = NULL;
 TOOLINFOW tiLogo = { 0 }, tiReset = { 0 }, tiClose = { 0 };
@@ -47,7 +46,11 @@ std::vector<std::string> g_historyData;
 #define ID_BTN_CLOSE 300
 #define ID_BTN_RESET 301
 #define ID_BTN_COPY 302
+#define ID_TRAY_EXIT 303
 #define WM_APP_TOGGLE_VISIBILITY (WM_APP + 1)
+#define WM_APP_TRAYMSG (WM_APP + 2)
+
+NOTIFYICONDATAW nid = { 0 }; // ИЗМЕНЕНО: Использование Unicode-структуры
 
 const float BASE_W = 375.0f;
 const float BASE_H = 780.0f;
@@ -131,7 +134,8 @@ std::string GetConfigPath() {
 void SaveState() {
     std::ofstream out(GetConfigPath());
     if (out.is_open()) {
-        RECT rc; GetWindowRect(g_hwnd, &rc);
+        RECT rc; 
+        GetWindowRect(g_hwnd, &rc);
         out << rc.left << " " << rc.top << " " << currentW << " " << currentH << "\n";
         for (const auto& h : g_historyData) out << h << "\n";
         out.close();
@@ -569,6 +573,34 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
 
             UpdateFonts();
             SetTimer(hwnd, 2, 16, NULL);
+            
+            // ИЗМЕНЕНО: Использование Unicode версии NotifyIcon
+            nid.cbSize = sizeof(NOTIFYICONDATAW);
+            nid.hWnd = hwnd;
+            nid.uID = 1;
+            nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+            nid.uCallbackMessage = WM_APP_TRAYMSG;
+            nid.hIcon = (HICON)LoadImageA(GetModuleHandle(NULL), MAKEINTRESOURCEA(101), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR | LR_SHARED);
+            wcscpy_s(nid.szTip, L"NumLock Calculator");
+            Shell_NotifyIconW(NIM_ADD, &nid);
+
+            return 0;
+        }
+
+        case WM_APP_TRAYMSG: {
+            if (lParam == WM_LBUTTONUP) {
+                PostMessage(hwnd, WM_APP_TOGGLE_VISIBILITY, 0, 0);
+            } else if (lParam == WM_RBUTTONUP || lParam == WM_CONTEXTMENU) {
+                POINT pt;
+                GetCursorPos(&pt);
+                HMENU hMenu = CreatePopupMenu();
+                // ИЗМЕНЕНО: Использование Unicode версии AppendMenuW
+                AppendMenuW(hMenu, MF_STRING, ID_BTN_RESET, L"Сброс вида");
+                AppendMenuW(hMenu, MF_STRING, ID_TRAY_EXIT, L"Выход");
+                SetForegroundWindow(hwnd);
+                TrackPopupMenu(hMenu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, NULL);
+                DestroyMenu(hMenu);
+            }
             return 0;
         }
 
@@ -685,6 +717,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             int wmId = LOWORD(wParam);
             int wmEvent = HIWORD(wParam);
             
+            if (wmId == ID_TRAY_EXIT) {
+                DestroyWindow(hwnd);
+                return 0;
+            }
+
             if (wmId == ID_BTN_RESET) {
                 animProgress[21] = 1.0f;
                 InvalidateRect(hwnd, &rcResetHit, FALSE);
@@ -1040,6 +1077,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
         }
 
         case WM_DESTROY:
+            // ИЗМЕНЕНО: Использование Unicode версии NIM_DELETE
+            Shell_NotifyIconW(NIM_DELETE, &nid);
             UnhookWindowsHookEx(g_hHook);
             KillTimer(hwnd, 2);
             DeleteObject(hbrDisplay);
@@ -1096,14 +1135,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     
     if (!RegisterClassExA(&wc)) return 0;
     
-    g_hwnd = CreateWindowExA(WS_EX_TOPMOST, CLASS_NAME, "NumLock Calculator", WS_POPUP | WS_CLIPCHILDREN, startX, startY, currentW, currentH, NULL, NULL, hInstance, NULL);
+    g_hwnd = CreateWindowExA(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, CLASS_NAME, "NumLock Calculator", WS_POPUP | WS_CLIPCHILDREN | WS_SYSMENU, startX, startY, currentW, currentH, NULL, NULL, hInstance, NULL);
     if (g_hwnd == NULL) return 0;
     
     g_hHook = SetWindowsHookEx(WH_KEYBOARD_LL, LowLevelKeyboardProc, hInstance, 0);
 
-    ShowWindow(g_hwnd, SW_SHOW);
-    UpdateWindow(g_hwnd);
-    
     CreateJumpList();
 
     MSG msg = { 0 };
