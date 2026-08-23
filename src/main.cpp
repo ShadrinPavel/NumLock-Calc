@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.3.2
+ * Версия программы: 1.3.4
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -28,7 +28,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.3.2"
+#define APP_VERSION "1.3.4"
 
 HWND g_hwnd = NULL;
 bool g_isVisible = false;
@@ -883,18 +883,27 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             break;
         }
 
+                case WM_NCCALCSIZE:
+            if (wParam == TRUE) return 0;
+            break;
+
         case WM_NCHITTEST: {
             POINT pt; pt.x = GET_X_LPARAM(lParam); pt.y = GET_Y_LPARAM(lParam);
             RECT rc; GetWindowRect(hwnd, &rc);
-            
-            int b = 12; 
+            int b = 15; 
             int x = pt.x - rc.left;
             int y = pt.y - rc.top;
+            int w = rc.right - rc.left;
+            int h = rc.bottom - rc.top;
 
             if (x < b && y < b) return HTTOPLEFT;
-            if (x > currentW - b && y < b) return HTTOPRIGHT;
-            if (x < b && y > currentH - b) return HTBOTTOMLEFT;
-            if (x > currentW - b && y > currentH - b) return HTBOTTOMRIGHT;
+            if (x > w - b && y < b) return HTTOPRIGHT;
+            if (x < b && y > h - b) return HTBOTTOMLEFT;
+            if (x > w - b && y > h - b) return HTBOTTOMRIGHT;
+            if (x < b) return HTLEFT;
+            if (x > w - b) return HTRIGHT;
+            if (y < b) return HTTOP;
+            if (y > h - b) return HTBOTTOM;
             
             POINT ptClient = pt;
             ScreenToClient(hwnd, &ptClient);
@@ -904,7 +913,6 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 if (PtInRect(&rcCloseHit, ptClient)) return HTCLIENT;
                 return HTCAPTION;
             }
-            
             return HTCLIENT; 
         }
 
@@ -912,48 +920,33 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             RECT* pRect = (RECT*)lParam;
             int reqW = pRect->right - pRect->left;
             int reqH = pRect->bottom - pRect->top;
-            int newW = reqW;
-            int newH = reqH;
 
-            if (wParam == WMSZ_TOPLEFT) {
-                newW = (int)(reqH * ASPECT_RATIO);
-                if (newW > reqW) {
-                    newH = (int)(reqW / ASPECT_RATIO);
-                    pRect->top = pRect->bottom - newH;
-                } else {
-                    pRect->left = pRect->right - newW;
-                }
+            if (wParam == WMSZ_LEFT || wParam == WMSZ_RIGHT) {
+                int newH = (int)(reqW / ASPECT_RATIO);
+                pRect->bottom = pRect->top + newH;
+            } else if (wParam == WMSZ_TOP || wParam == WMSZ_BOTTOM) {
+                int newW = (int)(reqH * ASPECT_RATIO);
+                pRect->right = pRect->left + newW;
+            } else if (wParam == WMSZ_TOPLEFT) {
+                int newW = (int)(reqH * ASPECT_RATIO);
+                if (newW > reqW) { pRect->top = pRect->bottom - (int)(reqW / ASPECT_RATIO); } 
+                else { pRect->left = pRect->right - newW; }
             } else if (wParam == WMSZ_TOPRIGHT) {
-                newW = (int)(reqH * ASPECT_RATIO);
-                if (newW > reqW) {
-                    newH = (int)(reqW / ASPECT_RATIO);
-                    pRect->top = pRect->bottom - newH;
-                } else {
-                    pRect->right = pRect->left + newW;
-                }
+                int newW = (int)(reqH * ASPECT_RATIO);
+                if (newW > reqW) { pRect->top = pRect->bottom - (int)(reqW / ASPECT_RATIO); } 
+                else { pRect->right = pRect->left + newW; }
             } else if (wParam == WMSZ_BOTTOMLEFT) {
-                newW = (int)(reqH * ASPECT_RATIO);
-                if (newW > reqW) {
-                    newH = (int)(reqW / ASPECT_RATIO);
-                    pRect->bottom = pRect->top + newH;
-                } else {
-                    pRect->left = pRect->right - newW;
-                }
+                int newW = (int)(reqH * ASPECT_RATIO);
+                if (newW > reqW) { pRect->bottom = pRect->top + (int)(reqW / ASPECT_RATIO); } 
+                else { pRect->left = pRect->right - newW; }
             } else if (wParam == WMSZ_BOTTOMRIGHT) {
-                newW = (int)(reqH * ASPECT_RATIO);
-                if (newW > reqW) {
-                    newH = (int)(reqW / ASPECT_RATIO);
-                    pRect->bottom = pRect->top + newH;
-                } else {
-                    pRect->right = pRect->left + newW;
-                }
-            } else {
-                pRect->bottom = pRect->top + (int)(reqW / ASPECT_RATIO);
+                int newW = (int)(reqH * ASPECT_RATIO);
+                if (newW > reqW) { pRect->bottom = pRect->top + (int)(reqW / ASPECT_RATIO); } 
+                else { pRect->right = pRect->left + newW; }
             }
             return TRUE;
         }
-
-        case WM_SIZE: {
+case WM_SIZE: {
             currentW = LOWORD(lParam);
             currentH = HIWORD(lParam);
             
@@ -1163,7 +1156,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     
     if (!RegisterClassExA(&wc)) return 0;
     
-    g_hwnd = CreateWindowExA(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, CLASS_NAME, "NumLock Calculator", WS_POPUP | WS_CLIPCHILDREN | WS_SYSMENU, startX, startY, currentW, currentH, NULL, NULL, hInstance, NULL);
+    g_hwnd = CreateWindowExA(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, CLASS_NAME, "NumLock Calculator", WS_POPUP | WS_CLIPCHILDREN | WS_SYSMENU | WS_THICKFRAME, startX, startY, currentW, currentH, NULL, NULL, hInstance, NULL);
     if (g_hwnd == NULL) return 0;
     
     g_hHook = SetWindowsHookEx(WH_KEYBOARD_LL, LowLevelKeyboardProc, hInstance, 0);
