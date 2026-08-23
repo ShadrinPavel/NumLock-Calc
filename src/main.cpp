@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.3.0
+ * Версия программы: 1.3.1
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -28,7 +28,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.3.0"
+#define APP_VERSION "1.3.1"
 
 HWND g_hwnd = NULL;
 bool g_isVisible = false;
@@ -117,8 +117,8 @@ std::vector<CalcButton> buttons = {
     {"=", COL_BTN_EQ, COL_TEXT_WHITE, NULL, 278.6f/BASE_W, 642.2f/BASE_H, 77.4f/BASE_W, 67.8f/BASE_H}
 };
 
-CalcButton btnCopy = {"СКОПИРОВАТЬ", COL_BTN_OP, COL_TEXT_WHITE, NULL, 17.9f/BASE_W, 718.5f/BASE_H, 165.0f/BASE_W, 41.3f/BASE_H}; 
-CalcButton btnDonate = {"ПОДДЕРЖАТЬ", COL_BTN_OP, COL_TEXT_ORANGE, NULL, 190.9f/BASE_W, 718.5f/BASE_H, 165.0f/BASE_W, 41.3f/BASE_H}; 
+CalcButton btnCopy = {"СКОПИРОВАТЬ", COL_BTN_OP, COL_TEXT_WHITE, NULL, 190.9f/BASE_W, 718.5f/BASE_H, 165.0f/BASE_W, 41.3f/BASE_H}; 
+CalcButton btnDonate = {"ПОДДЕРЖАТЬ", COL_BTN_OP, COL_TEXT_ORANGE, NULL, 17.9f/BASE_W, 718.5f/BASE_H, 165.0f/BASE_W, 41.3f/BASE_H}; 
 HWND hDisplay, hHistory;
 
 WNDPROC oldEditProc;
