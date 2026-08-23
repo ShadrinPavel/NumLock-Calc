@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.3.1
+ * Версия программы: 1.3.2
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -28,7 +28,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.3.1"
+#define APP_VERSION "1.3.2"
 
 HWND g_hwnd = NULL;
 bool g_isVisible = false;
@@ -466,7 +466,7 @@ LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             return 0;
         }
         if (wParam == VK_ESCAPE) {
-            SendMessage(GetParent(hwnd), WM_COMMAND, MAKEWPARAM(ID_BTN_BASE + 2, BN_CLICKED), 0); 
+            SendMessage(GetParent(hwnd), WM_COMMAND, MAKEWPARAM(ID_BTN_CLOSE, BN_CLICKED), 0); 
             return 0;
         }
         bool isExtended = (lParam & (1 << 24)) != 0;
