@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.2.0
+ * Версия программы: 1.3.0
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -28,7 +28,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.2.0"
+#define APP_VERSION "1.3.0"
 
 HWND g_hwnd = NULL;
 bool g_isVisible = false;
