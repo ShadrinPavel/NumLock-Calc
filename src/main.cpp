@@ -47,10 +47,11 @@ std::vector<std::string> g_historyData;
 #define ID_BTN_RESET 301
 #define ID_BTN_COPY 302
 #define ID_TRAY_EXIT 303
+#define ID_BTN_DONATE 304
 #define WM_APP_TOGGLE_VISIBILITY (WM_APP + 1)
 #define WM_APP_TRAYMSG (WM_APP + 2)
 
-NOTIFYICONDATAW nid = { 0 }; // ИЗМЕНЕНО: Использование Unicode-структуры
+NOTIFYICONDATAW nid = { 0 }; 
 
 const float BASE_W = 375.0f;
 const float BASE_H = 780.0f;
@@ -82,7 +83,7 @@ const COLORREF COL_TEXT_HIST_LINE = RGB(0, 0, 0);
 HBRUSH hbrDisplay;
 HFONT hFontBtn, hFontBtnLarge, hFontDisplay, hFontCopy, hFontTitle, hFontBtnEq;
 
-float animProgress[23] = {0}; 
+float animProgress[24] = {0}; 
 int hoverState = 0; 
 
 struct CalcButton {
@@ -116,7 +117,8 @@ std::vector<CalcButton> buttons = {
     {"=", COL_BTN_EQ, COL_TEXT_WHITE, NULL, 278.6f/BASE_W, 642.2f/BASE_H, 77.4f/BASE_W, 67.8f/BASE_H}
 };
 
-CalcButton btnCopy = {"СКОПИРОВАТЬ В БУФЕР", COL_BTN_OP, COL_TEXT_ORANGE, NULL, 17.9f/BASE_W, 718.5f/BASE_H, 338.0f/BASE_W, 41.3f/BASE_H}; 
+CalcButton btnCopy = {"СКОПИРОВАТЬ", COL_BTN_OP, COL_TEXT_WHITE, NULL, 17.9f/BASE_W, 718.5f/BASE_H, 165.0f/BASE_W, 41.3f/BASE_H}; 
+CalcButton btnDonate = {"ПОДДЕРЖАТЬ", COL_BTN_OP, COL_TEXT_ORANGE, NULL, 190.9f/BASE_W, 718.5f/BASE_H, 165.0f/BASE_W, 41.3f/BASE_H}; 
 HWND hDisplay, hHistory;
 
 WNDPROC oldEditProc;
@@ -526,7 +528,7 @@ void UpdateFonts() {
     hFontBtnEq = CreateFontW((int)(-37 * scale), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Calibri");
     hFontBtnLarge = CreateFontW((int)(-60 * scale), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Calibri");
     hFontDisplay = CreateFontW((int)(-34 * scale), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Calibri");
-    hFontCopy = CreateFontW((int)(-25 * scale), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Calibri");
+    hFontCopy = CreateFontW((int)(-22 * scale), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Calibri");
     hFontTitle = CreateFontW((int)(-22 * scale), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Calibri");
     
     if (hDisplay) SendMessage(hDisplay, WM_SETFONT, (WPARAM)hFontDisplay, TRUE);
@@ -552,6 +554,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 buttons[i].hwnd = CreateWindowExA(0, "BUTTON", buttons[i].label.c_str(), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, 0, 0, 0, 0, hwnd, (HMENU)(INT_PTR)(ID_BTN_BASE + i), NULL, NULL);
             }
             btnCopy.hwnd = CreateWindowExW(0, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, 0, 0, 0, 0, hwnd, (HMENU)ID_BTN_COPY, NULL, NULL);
+            btnDonate.hwnd = CreateWindowExW(0, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, 0, 0, 0, 0, hwnd, (HMENU)ID_BTN_DONATE, NULL, NULL);
 
             hToolTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, NULL, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, hwnd, NULL, GetModuleHandle(NULL), NULL);
             SetWindowPos(hToolTip, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -574,7 +577,6 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             UpdateFonts();
             SetTimer(hwnd, 2, 16, NULL);
             
-            // ИЗМЕНЕНО: Использование Unicode версии NotifyIcon
             nid.cbSize = sizeof(NOTIFYICONDATAW);
             nid.hWnd = hwnd;
             nid.uID = 1;
@@ -594,7 +596,6 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 POINT pt;
                 GetCursorPos(&pt);
                 HMENU hMenu = CreatePopupMenu();
-                // ИЗМЕНЕНО: Использование Unicode версии AppendMenuW
                 AppendMenuW(hMenu, MF_STRING, ID_BTN_RESET, L"Сброс вида");
                 AppendMenuW(hMenu, MF_STRING, ID_TRAY_EXIT, L"Выход");
                 SetForegroundWindow(hwnd);
@@ -604,7 +605,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
             return 0;
         }
 
-                case WM_APP_TOGGLE_VISIBILITY: {
+        case WM_APP_TOGGLE_VISIBILITY: {
             if (g_isVisible) {
                 ShowWindow(hwnd, SW_HIDE);
                 g_isVisible = false;
@@ -713,12 +714,13 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
         case WM_TIMER: {
             if (wParam == 2) {
                 bool needsUpdate = false;
-                for (int i = 0; i < 23; i++) {
+                for (int i = 0; i < 24; i++) {
                     if (animProgress[i] > 0.0f) {
                         animProgress[i] -= (16.0f / 300.0f); 
                         if (animProgress[i] < 0.0f) animProgress[i] = 0.0f;
                         if (i < 20) InvalidateRect(buttons[i].hwnd, NULL, FALSE);
                         else if (i == 20) InvalidateRect(btnCopy.hwnd, NULL, FALSE);
+                        else if (i == 23) InvalidateRect(btnDonate.hwnd, NULL, FALSE);
                         else needsUpdate = true;
                     }
                 }
@@ -759,10 +761,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 int btnIdx = -1;
                 if (wmId >= ID_BTN_BASE && wmId < ID_BTN_BASE + 20) btnIdx = wmId - ID_BTN_BASE;
                 else if (wmId == ID_BTN_COPY) btnIdx = 20;
+                else if (wmId == ID_BTN_DONATE) btnIdx = 23;
                 
                 if (btnIdx != -1) {
                     animProgress[btnIdx] = 1.0f;
-                    HWND hBtn = (btnIdx == 20) ? btnCopy.hwnd : buttons[btnIdx].hwnd;
+                    HWND hBtn = (btnIdx == 20) ? btnCopy.hwnd : (btnIdx == 23) ? btnDonate.hwnd : buttons[btnIdx].hwnd;
                     InvalidateRect(hBtn, NULL, FALSE);
                 }
 
@@ -811,6 +814,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                         CopyToClipboard(buf);
                     }
                     SetFocus(hDisplay);
+                } else if (wmId == ID_BTN_DONATE) {
+                    ShellExecuteA(NULL, "open", "https://boosty.to/pavelshadrin", NULL, NULL, SW_SHOWNORMAL);
+                    SetFocus(hDisplay);
                 }
             }
             break;
@@ -839,6 +845,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 } else if (pdis->CtlID == ID_BTN_COPY) {
                     btnIdx = 20;
                     btn = &btnCopy;
+                } else if (pdis->CtlID == ID_BTN_DONATE) {
+                    btnIdx = 23;
+                    btn = &btnDonate;
                 }
 
                 if (btn) {
@@ -851,7 +860,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                     SetTextColor(pdis->hDC, btn->fg);
                     
                     SelectObject(pdis->hDC, hFontBtn);
-                    if (btn == &btnCopy) SelectObject(pdis->hDC, hFontCopy);
+                    if (btn == &btnCopy || btn == &btnDonate) SelectObject(pdis->hDC, hFontCopy);
                     else if (btn->label == "=") SelectObject(pdis->hDC, hFontBtnEq);
                     else if (btn->label == "*" || btn->label == "-" || btn->label == "+" || btn->label == ".") SelectObject(pdis->hDC, hFontBtnLarge);
                     
@@ -862,7 +871,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                     }
                     
                     if (btn == &btnCopy) {
-                        DrawTextW(pdis->hDC, L"СКОПИРОВАТЬ В БУФЕР", -1, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                        DrawTextW(pdis->hDC, L"СКОПИРОВАТЬ", -1, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                    } else if (btn == &btnDonate) {
+                        DrawTextW(pdis->hDC, L"ПОДДЕРЖАТЬ", -1, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
                     } else {
                         DrawTextA(pdis->hDC, btn->label.c_str(), -1, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
                     }
@@ -964,6 +975,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 MoveWindow(buttons[i].hwnd, (int)(buttons[i].rx * currentW), (int)(buttons[i].ry * currentH), (int)(buttons[i].rw * currentW), (int)(buttons[i].rh * currentH), TRUE);
             }
             MoveWindow(btnCopy.hwnd, (int)(btnCopy.rx * currentW), (int)(btnCopy.ry * currentH), (int)(btnCopy.rw * currentW), (int)(btnCopy.rh * currentH), TRUE);
+            MoveWindow(btnDonate.hwnd, (int)(btnDonate.rx * currentW), (int)(btnDonate.ry * currentH), (int)(btnDonate.rw * currentW), (int)(btnDonate.rh * currentH), TRUE);
             
             MoveWindow(hDisplay, (int)(17.9f*scaleW), (int)(264.3f*scaleH), (int)(338.0f*scaleW), (int)(47.2f*scaleH), TRUE);
             int margin = (int)(7 * scaleW);
@@ -1094,7 +1106,6 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
         }
 
         case WM_DESTROY:
-            // ИЗМЕНЕНО: Использование Unicode версии NIM_DELETE
             Shell_NotifyIconW(NIM_DELETE, &nid);
             UnhookWindowsHookEx(g_hHook);
             KillTimer(hwnd, 2);
