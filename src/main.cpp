@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.3.5
+ * Версия программы: 1.3.7
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -28,7 +28,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.3.5"
+#define APP_VERSION "1.3.7"
 
 HWND g_hwnd = NULL;
 bool g_isVisible = false;
@@ -229,18 +229,98 @@ COLORREF BlendColor(COLORREF base, float progress) {
 #define LLKHF_LOWER_IL_INJECTED 0x00000002
 #endif
 
+bool IsVirtualBoxForeground() {
+    HWND hFg = GetForegroundWindow();
+    if (!hFg) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hFg, &pid);
+    if (pid == 0) return false;
+    HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!hProc) return false;
+    wchar_t exePath[MAX_PATH] = { 0 };
+    DWORD size = MAX_PATH;
+    bool isVBox = false;
+    if (QueryFullProcessImageNameW(hProc, 0, exePath, &size)) {
+        const wchar_t* fileName = wcsrchr(exePath, L'\\');
+        fileName = fileName ? (fileName + 1) : exePath;
+        if (_wcsicmp(fileName, L"VirtualBoxVM.exe") == 0 ||
+            _wcsicmp(fileName, L"VirtualBox.exe") == 0) {
+            isVBox = true;
+        }
+    }
+    CloseHandle(hProc);
+    return isVBox;
+}
+
+void EnsureNumLockOn(bool forceImmediate = false) {
+    if ((GetKeyState(VK_NUMLOCK) & 1) != 0) return;
+    if (IsVirtualBoxForeground()) return;
+
+    static ULONGLONG s_lastToggleTick = 0;
+    ULONGLONG now = GetTickCount64();
+    if (!forceImmediate && (now - s_lastToggleTick) < 400) return;
+    s_lastToggleTick = now;
+
+    INPUT inputs[2] = { 0 };
+    inputs[0].type = INPUT_KEYBOARD;
+    inputs[0].ki.wVk = VK_NUMLOCK;
+    inputs[0].ki.wScan = 0x45;
+    inputs[0].ki.dwFlags = KEYEVENTF_EXTENDEDKEY;
+
+    inputs[1].type = INPUT_KEYBOARD;
+    inputs[1].ki.wVk = VK_NUMLOCK;
+    inputs[1].ki.wScan = 0x45;
+    inputs[1].ki.dwFlags = KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP;
+
+    SendInput(2, inputs, sizeof(INPUT));
+}
+
+WORD MapNumpadNavToDigit(DWORD vkCode, WORD& outScan) {
+    switch (vkCode) {
+        case VK_INSERT: outScan = 0x52; return VK_NUMPAD0;
+        case VK_END:    outScan = 0x4F; return VK_NUMPAD1;
+        case VK_DOWN:   outScan = 0x50; return VK_NUMPAD2;
+        case VK_NEXT:   outScan = 0x51; return VK_NUMPAD3;
+        case VK_LEFT:   outScan = 0x4B; return VK_NUMPAD4;
+        case VK_CLEAR:  outScan = 0x4C; return VK_NUMPAD5;
+        case VK_RIGHT:  outScan = 0x4D; return VK_NUMPAD6;
+        case VK_HOME:   outScan = 0x47; return VK_NUMPAD7;
+        case VK_UP:     outScan = 0x48; return VK_NUMPAD8;
+        case VK_PRIOR:  outScan = 0x49; return VK_NUMPAD9;
+        case VK_DELETE: outScan = 0x53; return VK_DECIMAL;
+        default:        outScan = 0;    return 0;
+    }
+}
+
 LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION) {
         KBDLLHOOKSTRUCT* p = (KBDLLHOOKSTRUCT*)lParam;
+        if ((p->flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED)) != 0) {
+            return CallNextHookEx(g_hHook, nCode, wParam, lParam);
+        }
         if (p->vkCode == VK_NUMLOCK) {
-            if ((p->flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED)) != 0) {
-                return CallNextHookEx(g_hHook, nCode, wParam, lParam);
-            }
             if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) {
                 PostMessage(g_hwnd, WM_APP_TOGGLE_VISIBILITY, 0, 0);
                 return 1; 
             }
             if (wParam == WM_KEYUP || wParam == WM_SYSKEYUP) return 1;
+        }
+        if ((p->flags & LLKHF_EXTENDED) == 0) {
+            WORD numScan = 0;
+            WORD numVk = MapNumpadNavToDigit(p->vkCode, numScan);
+            if (numVk != 0) {
+                bool isKeyUp = (wParam == WM_KEYUP || wParam == WM_SYSKEYUP);
+                if (!isKeyUp) {
+                    EnsureNumLockOn(false);
+                }
+                INPUT in = { 0 };
+                in.type = INPUT_KEYBOARD;
+                in.ki.wVk = numVk;
+                in.ki.wScan = numScan;
+                in.ki.dwFlags = isKeyUp ? KEYEVENTF_KEYUP : 0;
+                SendInput(1, &in, sizeof(INPUT));
+                return 1;
+            }
         }
     }
     return CallNextHookEx(g_hHook, nCode, wParam, lParam);
@@ -583,6 +663,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
 
             UpdateFonts();
             SetTimer(hwnd, 2, 16, NULL);
+            EnsureNumLockOn(true);
             
             nid.cbSize = sizeof(NOTIFYICONDATAW);
             nid.hWnd = hwnd;
@@ -640,6 +721,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 
                 g_isVisible = true;
             }
+            EnsureNumLockOn(false);
             return 0;
         }
 
@@ -734,6 +816,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) 
                 if(needsUpdate) {
                     RECT rcTitle = {0, 0, currentW, (int)(37.4f * (currentH/BASE_H))};
                     InvalidateRect(hwnd, &rcTitle, FALSE);
+                }
+                static int s_numLockTick = 0;
+                if (++s_numLockTick >= 12) {
+                    s_numLockTick = 0;
+                    EnsureNumLockOn(false);
                 }
             }
             return 0;
