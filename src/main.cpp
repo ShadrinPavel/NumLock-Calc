@@ -1,6 +1,6 @@
 ﻿/*
  * NumLock Calculator
- * Версия программы: 1.3.4
+ * Версия программы: 1.3.5
  * Создал программу: Павел Шадрин (pavel.shadrin@gmail.com), ООО "Азбука" (azbuka24.ru)
  * Программа бесплатна, на правах "Как есть"
  */
@@ -28,7 +28,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(linker,"\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define APP_VERSION "1.3.4"
+#define APP_VERSION "1.3.5"
 
 HWND g_hwnd = NULL;
 bool g_isVisible = false;
@@ -225,10 +225,17 @@ COLORREF BlendColor(COLORREF base, float progress) {
     );
 }
 
+#ifndef LLKHF_LOWER_IL_INJECTED
+#define LLKHF_LOWER_IL_INJECTED 0x00000002
+#endif
+
 LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION) {
         KBDLLHOOKSTRUCT* p = (KBDLLHOOKSTRUCT*)lParam;
         if (p->vkCode == VK_NUMLOCK) {
+            if ((p->flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED)) != 0) {
+                return CallNextHookEx(g_hHook, nCode, wParam, lParam);
+            }
             if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) {
                 PostMessage(g_hwnd, WM_APP_TOGGLE_VISIBILITY, 0, 0);
                 return 1; 
